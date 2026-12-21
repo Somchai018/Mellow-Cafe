@@ -84,8 +84,9 @@
         max-width: 100%;
       }
     </style>
+    <link rel="stylesheet" href="premium.css?v=2" />
   </head>
-  <body>
+  <body class="staff">
     <header>
       <a href="./" id="brand">MELLOW</a
       ><a href="./" target="_blank">ดูหน้าร้าน ↗</a
@@ -106,7 +107,11 @@
       ><button class="active">เข้าสู่ระบบ</button>
     </form>
     <main id="studio" hidden>
-      <div id="tools"></div>
+      <aside>
+        <div class="logo">MELLOW<small>CAFÉ STUDIO</small></div>
+        <div id="tools"></div>
+      </aside>
+      <div id="notice" role="status"></div>
       <h2 id="title"></h2>
       <section id="body"></section>
     </main>
@@ -116,6 +121,8 @@
     <script src="config.js"></script>
     <script src="data.js"></script>
     <script src="admin/demo.js"></script>
-    <script src="admin/admin.js"></script>
+    <script src="assets/chart.js"></script>
+    <script src="admin/studio.js?v=2"></script>
+    <script src="admin/admin.js?v=2"></script>
   </body>
 </html>

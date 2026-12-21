@@ -1,0 +1,386 @@
+:root {
+  --ink: #352319;
+  --muted: #876b56;
+  --paper: #fffefb;
+  --edge: #eadfd2;
+  --accent: #75452a;
+}
+body {
+  background: #f8f5ee;
+  color: var(--ink);
+  font:
+    15px/1.65 Tahoma,
+    sans-serif;
+}
+body.dark {
+  --ink: #fff3e3;
+  --paper: #382c25;
+  --edge: #574136;
+  --muted: #d1b79b;
+}
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--edge);
+  padding-block: 16px;
+}
+button,
+.cta {
+  transition: 0.18s ease;
+  border-color: var(--edge);
+  font-size: 14px;
+}
+button:disabled {
+  opacity: 0.55;
+}
+button.active,
+#basket,
+.staff button.active {
+  background: var(--accent);
+  color: white;
+  border-color: transparent;
+}
+small {
+  color: var(--muted);
+  font: 11px/1.6 Tahoma;
+  letter-spacing: 2px;
+}
+#hero {
+  margin: 22px 5vw;
+  padding: 4vw 5vw;
+}
+#hero small {
+  color: #f3e1c8;
+}
+.guest header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+#menu {
+  scroll-margin-top: 74px;
+  padding-top: 18px;
+}
+#seat:not(:empty),
+#track:not(:empty) {
+  padding: 12px 16px;
+  border-left: 3px solid #986338;
+  background: #ecdfcb;
+  margin: 0 0 14px;
+}
+#track:not(:empty) {
+  background: #e2ebdc;
+  border-color: #697b55;
+}
+.dish {
+  overflow: hidden;
+  align-self: start;
+}
+.dish img {
+  transition: 0.3s;
+}
+.dish div span {
+  color: #8d522e;
+}
+article {
+  font-family: Tahoma;
+  line-height: 1.6;
+}
+article .line {
+  font-size: 15px;
+  flex-wrap: nowrap;
+}
+.guest .line span {
+  flex: 1;
+}
+.line button {
+  padding: 7px 13px;
+}
+dialog::backdrop {
+  backdrop-filter: blur(4px);
+}
+dialog[open],
+.panel {
+  animation: appear 0.23s ease;
+}
+@keyframes appear {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+.staff svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+  flex: none;
+}
+.staff header {
+  padding: 14px 4vw;
+}
+.staff:has(#studio:not([hidden])) header {
+  margin-left: 224px;
+}
+.staff:has(#studio:not([hidden])) #brand {
+  display: none;
+}
+#studio {
+  margin-left: 224px;
+  padding: 30px 3vw;
+  position: relative;
+}
+aside {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 224px;
+  background: linear-gradient(140deg, #392317, #211710);
+  padding: 22px 14px;
+  color: #fff5e5;
+  overflow: auto;
+  z-index: 3;
+}
+.logo {
+  text-align: center;
+  letter-spacing: 3px;
+  font: 24px Georgia;
+  letter-spacing: 3px;
+  padding: 10px 0;
+}
+.logo small {
+  display: block;
+  color: #dcb791;
+  margin: 7px;
+  font-size: 9px;
+}
+#tools {
+  display: grid;
+  gap: 4px;
+}
+#tools button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: none;
+  color: #f5e7d7;
+  border: none;
+  border-radius: 9px;
+  padding: 11px 16px;
+}
+#tools button:hover,
+#tools .active {
+  background: #8a5836;
+}
+#badge:not(:empty) {
+  background: #f7d5a2;
+  color: #46240f;
+  padding: 0 8px;
+  border-radius: 22px;
+  font-style: normal;
+}
+#title {
+  font-size: 36px;
+  margin-bottom: 22px;
+  font-family: Georgia, Tahoma;
+}
+.actions {
+  position: absolute;
+  top: 29px;
+  right: 3vw;
+}
+#body button,
+#edit button {
+  margin: 3px;
+}
+#body .panel,
+#login {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  box-shadow: 0 5px 20px #33160004;
+  margin: 0;
+  padding: 20px;
+  min-width: 0;
+}
+#login.panel {
+  margin: 10vh auto;
+  padding: 36px;
+  width: 92%;
+}
+.staff .grid,
+.split {
+  gap: 16px;
+}
+.split {
+  display: grid;
+  grid-template-columns: 45fr 55fr;
+  margin-top: 16px;
+}
+.stat {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.stat svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 13px;
+  background: #f7ebd7;
+  color: #88522e;
+}
+.stat h2 {
+  font-size: 33px;
+  color: var(--ink);
+}
+.plot {
+  position: relative;
+  height: 205px;
+}
+.recent {
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.recent small {
+  display: block;
+  letter-spacing: 0;
+}
+.mini {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 16px 0;
+}
+.mini button {
+  padding: 0;
+  border: none;
+  background: none !important;
+  font-size: 13px;
+  border-radius: 8px;
+  color: inherit !important;
+  overflow-wrap: anywhere;
+}
+.mini img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 9px;
+  margin-bottom: 6px;
+}
+#notice:not(:empty) {
+  position: fixed;
+  top: 15px;
+  right: 20px;
+  background: #365737;
+  color: white;
+  padding: 12px 24px;
+  z-index: 5;
+  border-radius: 8px;
+}
+#body > .panel {
+  margin-top: 12px;
+}
+.staff dialog {
+  color: var(--ink);
+  background: var(--paper);
+}
+.staff h5 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.staff .line {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+}
+@media (max-width: 1190px) {
+  .staff .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 1050px) {
+  aside {
+    position: static;
+    width: 100%;
+    padding: 8px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .logo {
+    display: none;
+  }
+  #tools {
+    display: flex;
+    margin: 0;
+    gap: 3px;
+  }
+  #tools button {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+  .staff:has(#studio:not([hidden])) header,
+  #studio {
+    margin: 0;
+  }
+  .staff:has(#studio:not([hidden])) #brand {
+    display: block;
+  }
+  .actions {
+    position: static;
+    margin-bottom: 14px;
+  }
+  #studio {
+    padding: 16px;
+  }
+  #title {
+    margin-bottom: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: 100%;
+  }
+  .staff .grid,
+  .split {
+    gap: 9px;
+  }
+  #body .panel {
+    padding: 13px;
+  }
+  .stat {
+    gap: 8px;
+  }
+  .stat svg {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+  }
+  #hero {
+    padding: 35px 6vw;
+  }
+  #basket:not([hidden]) {
+    position: fixed;
+    bottom: 16px;
+    left: 6%;
+    width: 88%;
+    box-shadow: 0 3px 16px #33241b55;
+    padding: 14px;
+  }
+  .guest:has(#basket:not([hidden])) footer {
+    padding-bottom: 100px;
+  }
+  #tools button {
+    font-size: 13px;
+  }
+  #qr {
+    max-width: 100%;
+  }
+  .staff header {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

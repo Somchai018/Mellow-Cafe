@@ -1,140 +1,54 @@
 <!doctype html>
 <html lang="th">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>MELLOW • Coffee & Kitchen</title>
-  <link rel="stylesheet" href="assets/bootstrap.css" /><link
-    rel="stylesheet"
-    href="style.css"
-  />
-  <header>
-    <a id="brand" href="#">MELLOW</a>
-    <nav><a href="#menu">เมนู</a><a href="#shop">ข้อมูลร้าน</a></nav>
-    <span id="time"></span>
-  </header>
-  <section id="hero">
-    <img id="cover" alt="" />
-    <div>
-      <small>CAFÉ &nbsp; / &nbsp; CHIANG MAI</small>
-      <h1 id="head"></h1>
-      <a class="cta" href="#menu">ดูเมนูทั้งหมด　↓</a>
-    </div>
-  </section>
-  <main id="menu">
-    <div class="bar">
-      <h2>Our Menu</h2>
-      <input
-        type="search"
-        id="q"
-        placeholder="ค้นหาชื่อเมนู..."
-        aria-label="ค้นหา"
-      />
-    </div>
-    <div id="tabs"></div>
-    <div id="cards"></div>
-  </main>
-  <footer id="shop"></footer>
-  <dialog id="detail">
-    <form method="dialog"><button aria-label="ปิด">×</button></form>
-    <article id="info"></article>
-  </dialog>
-  <script src="assets/supabase.js"></script>
-  <script src="config.js"></script>
-  <script src="data.js"></script>
-  <script>
-    let category = "ทั้งหมด";
-    function draw() {
-      let list = data.items.filter(
-        (m) =>
-          !m.deleted &&
-          (category === "ทั้งหมด" ||
-            (category === "แนะนำ"
-              ? m.star
-              : category === "โปรโมชั่น"
-                ? m.discount > 0
-                : m.cat === category)) &&
-          (m.name + " " + m.en)
-            .toLowerCase()
-            .includes($("q").value.trim().toLowerCase()),
-      );
-      $("tabs").innerHTML = [
-        "ทั้งหมด",
-        ...data.categories,
-        "แนะนำ",
-        "โปรโมชั่น",
-      ]
-        .map(
-          (c) =>
-            '<button class="' +
-            (c === category ? "active" : "") +
-            '">' +
-            esc(c) +
-            "</button>",
-        )
-        .join("");
-      $("cards").innerHTML =
-        list
-          .map(
-            (m) =>
-              '<button class=dish><img alt="" src="' +
-              photo(m.img) +
-              '">' +
-              (m.sold
-                ? "<b>หมดวันนี้</b>"
-                : m.discount
-                  ? "<b>ลด " + m.discount + "%</b>"
-                  : m.star
-                    ? "<b>★ แนะนำ</b>"
-                    : "") +
-              "<div><strong>" +
-              esc(m.name) +
-              "</strong><span>" +
-              (m.discount ? "<del>" + m.price + "</del> " : "") +
-              "฿" +
-              price(m) +
-              "</span></div>" +
-              esc(m.en) +
-              "</button>",
-          )
-          .join("") || "<p>ไม่พบเมนู ลองค้นหาใหม่</p>";
-      [...document.querySelectorAll(".dish")].forEach(
-        (btn, i) =>
-          (btn.onclick = () => {
-            let m = list[i];
-            $("info").innerHTML =
-              btn.innerHTML + '<p class="mt-3">' + esc(m.desc) + "</p>";
-            $("detail").showModal();
-          }),
-      );
-    }
-    $("tabs").onclick = (e) => {
-      if (e.target.tagName === "BUTTON") {
-        category = e.target.textContent;
-        draw();
-      }
-    };
-    $("q").oninput = draw;
-    read()
-      .catch((error) => {
-        if (error.code !== "PGRST205") throw error;
-        $("menu").insertAdjacentHTML("afterbegin", '<p role="status">เมนูตัวอย่าง · กำลังตั้งค่าฐานข้อมูล</p>');
-      })
-      .then(() => {
-        $("brand").textContent = data.shop;
-        $("time").textContent = data.hours;
-        $("head").textContent = data.headline;
-        $("cover").src = photo(data.banner);
-        $("shop").textContent = [
-          data.shop,
-          data.address,
-          data.phone,
-          data.hours,
-        ]
-          .filter(Boolean)
-          .join("   ·   ");
-        draw();
-      })
-      .catch(() => ($("head").textContent = "โหลดเมนูไม่ได้ กรุณาลองใหม่"));
-  </script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MELLOW • Coffee & Kitchen</title>
+    <link rel="stylesheet" href="assets/bootstrap.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="premium.css?v=2" />
+  </head>
+  <body class="guest">
+    <header>
+      <a id="brand" href="#hero">MELLOW</a>
+      <nav><a href="#menu">เมนู</a><a href="#shop">ข้อมูลร้าน</a></nav>
+      <span id="time"></span
+      ><button id="basket" hidden onclick="cartView()">ตะกร้า</button>
+    </header>
+    <section id="hero">
+      <img id="cover" src="assets/hero.jpg" alt="" />
+      <div>
+        <small> MELLOW　 /　 COFFEE HOUSE</small>
+        <h1 id="head">Coffee & Kitchen</h1>
+        <a class="cta" href="#menu">ดูเมนูทั้งหมด　↓</a>
+      </div>
+    </section>
+    <main id="menu">
+      <div id="seat" role="status"></div>
+      <div id="track" aria-live="polite"></div>
+      <div class="bar">
+        <div>
+          <small>THE COLLECTION</small>
+          <h2>Our Menu</h2>
+        </div>
+        <input
+          type="search"
+          id="q"
+          placeholder="ค้นหาชื่อเมนู..."
+          aria-label="ค้นหา"
+        />
+      </div>
+      <div id="tabs"></div>
+      <div id="cards"></div>
+    </main>
+    <footer id="shop"></footer>
+    <dialog id="detail">
+      <form method="dialog"><button aria-label="ปิด">×</button></form>
+      <article id="info"></article>
+    </dialog>
+    <script src="assets/supabase.js"></script>
+    <script src="config.js"></script>
+    <script src="data.js"></script>
+    <script src="guest.js?v=2"></script>
+  </body>
 </html>

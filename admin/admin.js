@@ -11,6 +11,8 @@ const titles = [
   "ข้อมูลร้าน",
   "QR Menu",
   "บัญชี",
+  "ออเดอร์",
+  "โต๊ะและ QR",
 ];
 const B = (label, action, active = false) =>
   '<button type=button class="' +
@@ -67,6 +69,8 @@ $("login").onsubmit = async (e) => {
     $("login").hidden = true;
     $("studio").hidden = false;
     show(0);
+    pollOrders();
+    setInterval(pollOrders, 10000);
   } catch (err) {
     alert("เข้าสู่ระบบไม่ได้ • " + err.message);
   }
@@ -102,6 +106,7 @@ async function save(note, change) {
     historyRows = logs;
     $("modal").close();
     show(tab === 6 ? 0 : tab);
+    toast("บันทึกแล้ว");
   } catch (e) {
     data = before;
     alert(e.message);
@@ -111,52 +116,18 @@ async function save(note, change) {
 }
 function show(i) {
   tab = i;
-  $("tools").innerHTML =
-    titles.map((s, j) => B(s, "show(" + j + ")", i === j)).join("") +
-    B("ออกจากระบบ", "logout()");
+  renderNav(i);
   $("title").textContent = titles[i];
   let f = $("body"),
     a = live(),
     c = data.categories;
-  if (i === 0)
-    f.innerHTML =
-      "<div class=grid>" +
-      ["เมนูทั้งหมด", "พร้อมขาย", "หมดวันนี้", "หมวดหมู่"]
-        .map(
-          (s, j) =>
-            "<div class=panel>" +
-            s +
-            "<h2>" +
-            [
-              a.length,
-              a.filter((m) => !m.sold).length,
-              a.filter((m) => m.sold).length,
-              c.length,
-            ][j] +
-            "</h2></div>",
-        )
-        .join("") +
-      "</div><div class=panel><h5>จำนวนเมนูตามหมวดหมู่</h5>" +
-      c
-        .map((x) => {
-          let n = a.filter((m) => m.cat === x).length;
-          return (
-            "<p>" +
-            esc(x) +
-            '<meter max="' +
-            Math.max(1, a.length) +
-            '" value="' +
-            n +
-            '"></meter>' +
-            n +
-            "</p>"
-          );
-        })
-        .join("") +
-      "</div>" +
-      B("+ เพิ่มเมนู", "editMenu()", true) +
-      B("จัดการเมนู", "show(1)") +
-      B("ส่งออก CSV", "csv()");
+  f.innerHTML = "";
+  if (i === 0) overview(f, a, c);
+  if (i === 9) {
+    renderQueue();
+    pollOrders();
+  }
+  if (i === 10) tablePage();
   if ([1, 3, 4].includes(i)) {
     f.innerHTML =
       '<div class="mt-3"><input id=filter placeholder="ค้นหาเมนู / หมวดหมู่"> ' +
@@ -188,10 +159,7 @@ function show(i) {
                 "</span>" +
                 (i === 4
                   ? B("กู้คืน", "toggle(" + j + ",1)")
-                  : B(
-                      m.sold ? "หมดวันนี้" : "พร้อมขาย",
-                      "toggle(" + j + ",0)",
-                    ) +
+                  : B(m.sold ? "หมดวันนี้" : "พร้อมขาย", "toggle(" + j + ",0)") +
                     B(i === 3 ? "ตั้งส่วนลด" : "แก้ไข", "editMenu(" + j + ")") +
                     B("ลบ", "toggle(" + j + ",1)")) +
                 "</div>",
@@ -249,14 +217,13 @@ function show(i) {
   }
   if (i === 8)
     f.innerHTML = backend
-      ? esc(db.auth.getUser ? "Admin" : "") +
-        B("เปลี่ยนรหัสผ่าน", "changePass()")
+      ? esc(db.auth.getUser ? "Admin" : "") + B("เปลี่ยนรหัสผ่าน", "changePass()")
       : "admin • โหมดทดสอบบนเครื่อง";
 }
 function downloadQR() {
   let a = document.createElement("a");
   a.href = $("qr").querySelector("canvas").toDataURL();
-  a.download = "menu.png";
+  a.download = tab === 10 ? "table-" + chosen + ".png" : "menu.png";
   a.click();
 }
 async function logout() {
@@ -330,9 +297,7 @@ async function picture(file) {
 function form(html, submit) {
   let f = $("edit");
   f.innerHTML =
-    html +
-    B("ยกเลิก", "cancelEdit()") +
-    " <button class=active>บันทึก</button>";
+    html + B("ยกเลิก", "cancelEdit()") + " <button class=active>บันทึก</button>";
   f.onsubmit = async (e) => {
     e.preventDefault();
     let btn = e.submitter;
