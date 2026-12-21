@@ -1,0 +1,30 @@
+begin;
+create table public.managers(uid uuid primary key references auth.users on delete cascade);
+create table public.catalog(id int primary key check(id=1),rev bigint not null,body jsonb not null);
+create table public.archive(id int primary key check(id=1),items jsonb not null);
+create table public.history(id bigint generated always as identity primary key,created timestamptz default now(),actor uuid,action text);
+alter table public.managers enable row level security;
+alter table public.catalog enable row level security;
+alter table public.archive enable row level security;
+alter table public.history enable row level security;
+revoke all on public.catalog,public.managers,public.archive,public.history from public,anon,authenticated;
+grant select on public.catalog to anon,authenticated;
+grant select on public.managers,public.archive,public.history to authenticated;
+create policy everyone on public.catalog for select using(true);
+create policy own on public.managers for select to authenticated using(uid=auth.uid());
+create policy staff on public.archive for select to authenticated using(exists(select from public.managers where uid=auth.uid()));
+create policy staff on public.history for select to authenticated using(exists(select from public.managers where uid=auth.uid()));
+create function public.publish_menu(expected bigint, payload jsonb, trash jsonb, note text) returns void language plpgsql security definer set search_path='' as $$
+begin
+if not exists(select from public.managers where uid=auth.uid()) then raise exception 'Forbidden'; end if;
+perform pg_advisory_xact_lock(193673);
+if coalesce((select rev from public.catalog where id=1),0)<>expected then raise exception 'ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่'; end if;
+insert into public.catalog values(1,expected+1,payload) on conflict(id) do update set body=excluded.body,rev=excluded.rev;
+insert into public.archive values(1,trash) on conflict(id) do update set items=excluded.items;
+insert into public.history(actor,action) values(auth.uid(),note);
+end $$;
+revoke all on function public.publish_menu(bigint,jsonb,jsonb,text) from public,anon;
+grant execute on function public.publish_menu(bigint,jsonb,jsonb,text) to authenticated;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('mellow','mellow',true,2097152,array['image/webp']);
+create policy mellow_upload on storage.objects for insert to authenticated with check(bucket_id='mellow' and exists(select from public.managers where uid=auth.uid()));
+commit;

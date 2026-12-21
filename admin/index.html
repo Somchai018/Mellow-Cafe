@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base href="../" />
+    <title>MELLOW • Studio</title>
+    <link rel="stylesheet" href="assets/bootstrap.css" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body.dark {
+        background: #28201d;
+        color: #eee;
+      }
+      body.dark :is(input, button, select, textarea, .panel) {
+        background: #48352c;
+        color: white;
+      }
+      body.dark .active {
+        background: #955;
+      }
+      header,
+      #tools,
+      .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        align-items: center;
+      }
+      button,
+      input,
+      select {
+        max-width: 100%;
+        padding: 8px 14px;
+      }
+      .panel,
+      .line {
+        background: white;
+        border-radius: 15px;
+        padding: 18px;
+        margin: 12px 0;
+      }
+      .line {
+        background: #a2724a12;
+      }
+      .line img {
+        width: 64px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+      .line span {
+        flex: 1;
+        min-width: 140px;
+        overflow-wrap: anywhere;
+      }
+      label {
+        display: block;
+        margin: 12px 0;
+      }
+      label input:not([type="checkbox"]),
+      select {
+        display: block;
+        width: 100%;
+      }
+      #login {
+        margin: 8vh auto;
+        max-width: 430px;
+        padding: 32px;
+      }
+      #tools {
+        margin: 18px 0;
+      }
+      meter {
+        width: 50%;
+        margin: 0 12px;
+      }
+      #qr {
+        background: white;
+        padding: 24px;
+        width: fit-content;
+      }
+      #qr img {
+        max-width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="./" id="brand">MELLOW</a
+      ><a href="./" target="_blank">ดูหน้าร้าน ↗</a
+      ><button onclick="document.body.classList.toggle('dark')">
+        สว่าง / มืด
+      </button>
+    </header>
+    <form id="login" class="panel">
+      <h2>Admin login</h2>
+      <p id="hint"></p>
+      <label>ไอดี<input id="user" required autocomplete="username" /></label
+      ><label
+        >รหัสผ่าน<input
+          type="password"
+          required
+          id="pw"
+          autocomplete="current-password" /></label
+      ><button class="active">เข้าสู่ระบบ</button>
+    </form>
+    <main id="studio" hidden>
+      <div id="tools"></div>
+      <h2 id="title"></h2>
+      <section id="body"></section>
+    </main>
+    <dialog id="modal"><form id="edit"></form></dialog>
+    <script src="assets/supabase.js"></script>
+    <script src="assets/qr.js"></script>
+    <script src="config.js"></script>
+    <script src="data.js"></script>
+    <script src="admin/demo.js"></script>
+    <script src="admin/admin.js"></script>
+  </body>
+</html>
