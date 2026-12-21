@@ -9,7 +9,7 @@ const titles = [
   "ถังขยะ",
   "ประวัติ",
   "ข้อมูลร้าน",
-  "QR Menu",
+  "QR ดูเมนู",
   "บัญชี",
   "ออเดอร์",
   "โต๊ะและ QR",
@@ -65,6 +65,7 @@ $("login").onsubmit = async (e) => {
           .limit(100),
       );
     } else historyRows = JSON.parse(localStorage.mellowLog || "[]");
+    if (backend && !rev) await initializeMenu();
     $("login").reset();
     $("login").hidden = true;
     $("studio").hidden = false;
@@ -75,6 +76,9 @@ $("login").onsubmit = async (e) => {
     alert("เข้าสู่ระบบไม่ได้ • " + err.message);
   }
 };
+async function initializeMenu() {
+  if (backend && !rev) await save("เผยแพร่เมนูชุดแรก", () => {});
+}
 async function save(note, change) {
   if (busy) return;
   busy = true;
@@ -105,7 +109,7 @@ async function save(note, change) {
     rev++;
     historyRows = logs;
     $("modal").close();
-    show(tab === 6 ? 0 : tab);
+    if (!$("studio").hidden) show(tab === 6 ? 0 : tab);
     toast("บันทึกแล้ว");
   } catch (e) {
     data = before;
@@ -209,6 +213,8 @@ function show(i) {
   if (i === 7) {
     let url = document.baseURI;
     f.innerHTML =
+      "<p>QR นี้ใช้ดูเมนูเท่านั้น หากต้องการรับออเดอร์ให้ใช้ QR ประจำโต๊ะ</p>" +
+      B("ไปที่โต๊ะและ QR", "show(10)", true) +
       "<p>" +
       esc(url) +
       "</p><div id=qr></div>" +

@@ -194,7 +194,8 @@ async function tablePage() {
     tables = await check(db.from("cafe_tables").select().order("seat"));
     if (tab !== 10) return;
     $("body").innerHTML =
-      (!rev ? "<p>ก่อนรับออเดอร์ ให้เปิดข้อมูลร้านแล้วกดบันทึกเมนูชุดแรก</p>" : "") +
+      (!rev ? "<p>ยังรับออเดอร์ไม่ได้ กรุณาบันทึกเมนูชุดแรก</p>" +
+        B("บันทึกเมนูชุดแรก", "initializeMenu()", true) : "") +
       B("+ เพิ่มโต๊ะ", "newSeat()", true) +
       '<div class="split"><div class="panel">' +
       tables
@@ -209,7 +210,7 @@ async function tablePage() {
       '</div><div id="ticket" class="panel"></div></div>';
     let t = tables.find((t) => t.seat === chosen);
     if (!t) return;
-    let url = document.baseURI + "#table=" + t.token;
+    let url = document.baseURI + "?table=" + encodeURIComponent(t.token);
     $("ticket").innerHTML =
       "<h5>โต๊ะ " +
       chosen +

@@ -1,4 +1,6 @@
-const code = new URLSearchParams(location.hash.slice(1)).get("table");
+const code = new URLSearchParams(location.search).get("table") ||
+  new URLSearchParams(location.hash.slice(1)).get("table");
+let orderHint = "กำลังตรวจสอบโต๊ะ…";
 if (code)
   document.querySelectorAll('a[href^="#"]').forEach(
     (a) =>
@@ -63,7 +65,7 @@ function openItem(i) {
           ')">เพิ่มลงตะกร้า · ฿' +
           price(m) +
           "</button>"
-        : ""),
+        : m.sold ? "" : '<p class="mt-3" role="status">' + esc(orderHint) + "</p>"),
   );
 }
 function storeCart() {
@@ -170,7 +172,11 @@ async function start() {
   try {
     await read();
   } catch (e) {
-    if(e.code==="PGRST205"){ $("seat").textContent="เมนูตัวอย่าง · กำลังตั้งค่าฐานข้อมูล";draw();return }
+    if (e.code === "PGRST205") {
+      $("seat").textContent = orderHint = "เมนูตัวอย่าง · กำลังตั้งค่าฐานข้อมูล";
+      draw();
+      return;
+    }
     $("seat").textContent = "โหลดเมนูไม่ได้ กรุณาลองใหม่";
     return;
   }
@@ -181,17 +187,27 @@ async function start() {
   $("shop").textContent = [data.shop, data.address, data.phone, data.hours]
     .filter(Boolean)
     .join("   ·   ");
-  draw();
-  if (code && backend && rev) {
+  if (!code) orderHint = "ดูเมนูเท่านั้น · สแกน QR ประจำโต๊ะเพื่อสั่งอาหาร";
+  else if (!backend || !rev) orderHint = "ร้านยังไม่ได้เผยแพร่เมนูสำหรับสั่งอาหาร กรุณาแจ้งพนักงาน";
+  else {
+    $("seat").textContent = orderHint;
     try {
       seat = await check(db.rpc("resolve_seat", { t: code }));
-    } catch {}
+      orderHint = seat
+        ? "โต๊ะ " + seat + " · แตะเมนูเพื่อเพิ่มลงตะกร้า"
+        : "โต๊ะปิดรับออเดอร์หรือ QR ถูกเปลี่ยน กรุณาแจ้งพนักงาน";
+    } catch {
+      orderHint = "ตรวจสอบโต๊ะไม่ได้ กรุณาโหลดหน้าใหม่หรือแจ้งพนักงาน";
+    }
   }
-  $("seat").textContent = seat
-    ? "โต๊ะ " + seat + "   /   แตะเมนูเพื่อเพิ่มลงตะกร้า"
-    : code
-      ? "โต๊ะนี้ยังไม่เปิดรับออเดอร์ กรุณาติดต่อพนักงาน"
-      : "";
+  $("seat").textContent = orderHint;
+  if (code && !seat) {
+    const retry = document.createElement("button");
+    retry.textContent = "ลองอีกครั้ง";
+    retry.onclick = () => location.reload();
+    $("seat").append(" ", retry);
+  }
+  draw();
   if (seat) {
     storeCart();
     let poll = async () => {
