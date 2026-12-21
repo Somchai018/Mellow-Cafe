@@ -116,6 +116,10 @@
     };
     $("q").oninput = draw;
     read()
+      .catch((error) => {
+        if (error.code !== "PGRST205") throw error;
+        $("menu").insertAdjacentHTML("afterbegin", '<p role="status">เมนูตัวอย่าง · กำลังตั้งค่าฐานข้อมูล</p>');
+      })
       .then(() => {
         $("brand").textContent = data.shop;
         $("time").textContent = data.hours;
