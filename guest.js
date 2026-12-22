@@ -13,8 +13,14 @@ let seat,
   category = "ทั้งหมด",
   list = [],
   sending = false;
-const key = "mellowCart/" + code,
-  cart = JSON.parse(sessionStorage.getItem(key) || '{"qty":{},"memo":""}');
+const key = "mellowCart/" + code;
+let cart;
+try {
+  cart = JSON.parse(sessionStorage.getItem(key));
+} catch {
+  // In private browsers storage can be unavailable. Keep this visit functional.
+}
+cart ??= {qty: {}, memo: ""};
 function popup(html) {
   $("info").innerHTML = html;
   if (!$("detail").open) $("detail").showModal();
@@ -53,6 +59,7 @@ function draw() {
       .join("") || "<p>ไม่พบเมนู ลองค้นหาใหม่</p>";
 }
 function openItem(i) {
+  if (sending) return;
   let m = list[i];
   popup(
     document.querySelectorAll(".dish")[i].innerHTML +
@@ -69,7 +76,7 @@ function openItem(i) {
   );
 }
 function storeCart() {
-  sessionStorage.setItem(key, JSON.stringify(cart));
+  persistCart();
   $("basket").hidden = !seat;
   $("basket").textContent =
     "โต๊ะ " +
@@ -99,6 +106,7 @@ function adjust(i, d) {
   cartView();
 }
 function cartView() {
+  if (sending) return;
   let total = 0,
     valid = true;
   let rows = Object.entries(cart.qty)
@@ -114,53 +122,188 @@ function cartView() {
   );
 }
 async function sendOrder() {
-  if (sending || !seat) return;
+  if (sending || !seat || !Object.keys(cart.qty).length) return;
   sending = true;
   $("send").disabled = true;
-  cart.pending ??= crypto.randomUUID();
+  const noteField = $("info").querySelector("textarea");
+  noteField.disabled = true;
+  const memo = cart.memo;
+  const lines = Object.entries(cart.qty).map(([id, qty]) => {
+    const m = data.items.find(x => String(x.id) === id);
+    return { id, qty, name: m.name, price: price(m) };
+  });
+  const receipt = cart.pending ??= crypto.randomUUID();
   storeCart();
+  let order;
   try {
-    let o = await check(
-      db.rpc("place_order", {
-        t: code,
-        r: cart.pending,
-        cart: Object.entries(cart.qty).map(([id, qty]) => ({ id, qty })),
-        memo: cart.memo,
-        version: rev,
-      }),
-    );
-    cart.last = cart.pending;
-    delete cart.pending;
-    cart.qty = {};
-    cart.memo = "";
-    storeCart();
-    statusLine(o);
-    popup(
-      "<h3>ส่งออเดอร์ #" +
-        o.id +
-        " แล้ว</h3><p>โต๊ะ " +
-        o.seat +
-        " · ฿" +
-        o.total +
-        " · ชำระที่ร้าน</p><button onclick=\"$('detail').close()\">กลับไปดูเมนู</button>",
-    );
+    order = await check(db.rpc("place_order", {
+      t: code, r: receipt,
+      cart: lines.map(({ id, qty }) => ({ id, qty })),
+      memo, version: rev,
+    }));
+    if (!order?.id) throw Error("ยังยืนยันออเดอร์ไม่ได้ กรุณาลองอีกครั้ง");
   } catch (e) {
     alert(e.message || "ส่งไม่สำเร็จ ลองอีกครั้ง");
+    return;
   } finally {
     sending = false;
+    noteField.disabled = false;
     if ($("send")) $("send").disabled = false;
   }
+  delete cart.pending;
+  cart.qty = {};
+  cart.memo = "";
+  delete cart.last;
+  cart.orders = [{ receipt, order, lines, memo, checked: Date.now() },
+    ...cart.orders.filter(x => x.receipt !== receipt)].slice(0, 10);
+  storeCart();
+  $("detail").close();
+  selected = 0;
+  showOrders();
 }
-function statusLine(o) {
-  if (o)
-    $("track").textContent =
-      "ออเดอร์ล่าสุด #" +
-      o.id +
-      " · " +
-      ["รอร้านรับ", "กำลังทำ", "เสิร์ฟแล้ว", "ยกเลิก"][o.status] +
-      " · ฿" +
-      o.total;
+
+const states = ["รอร้านรับ", "กำลังทำ", "เสิร์ฟแล้ว", "ยกเลิก"];
+const details = [
+  "ส่งออเดอร์แล้ว รอพนักงานรับรายการได้เลย",
+  "ร้านรับออเดอร์แล้ว กำลังเตรียมรายการของคุณ",
+  "ขอบคุณที่ใช้บริการ ขอให้อร่อยครับ",
+  "ร้านยกเลิกออเดอร์นี้แล้ว หากมีข้อสงสัยกรุณาติดต่อพนักงาน",
+];
+const timeString = ms => new Date(ms).toLocaleTimeString("th-TH", {
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+let selected = 0, saved = true;
+const pendingChecks = new Set();
+// Keep receipt tokens in the tab, scoped to this table. Never put them in a URL.
+cart.orders ??= cart.last ? [{receipt: cart.last}] : [];
+function persistCart() {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(cart));
+    saved = true;
+  } catch {
+    saved = false;
+  }
 }
+function onOrdersPage() {
+  return new URLSearchParams(location.hash.slice(1)).get("view") === "orders";
+}
+function showOrders(push = true) {
+  if (!cart.orders.length) return;
+  if (push && !onOrdersPage()) {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    hash.set("view", "orders");
+    history.pushState({tracking: true}, "", "#" + hash);
+  }
+  $("storefront").hidden = true;
+  $("orders").hidden = false;
+  $("orderMore").hidden = !seat;
+  document.title = "ติดตามออเดอร์ • MELLOW";
+  renderOrders();
+  $("orderTitle").focus();
+  window.scrollTo(0,0);
+  refreshOrders(true);
+}
+function showStore() {
+  $("orders").hidden = true;
+  $("storefront").hidden = false;
+  document.title = "MELLOW • Coffee & Kitchen";
+  $("menu").scrollIntoView();
+}
+function backMenu() {
+  if (history.state?.tracking) return history.back();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  hash.delete("view");
+  history.replaceState(null, "", location.pathname + location.search + (hash.size ? "#" + hash : ""));
+  showStore();
+}
+$("backMenu").onclick = $("orderMore").onclick = backMenu;
+$("follow").onclick = $("track").onclick = () => {
+  selected = 0;
+  showOrders();
+};
+$("refreshOrder").onclick = () => refreshOrders(true);
+$("orderList").onchange = e => {
+  selected = Number(e.target.value);
+  renderOrders();
+  refreshOrders(true);
+};
+
+function renderOrders() {
+  const entries = cart.orders;
+  if (!entries.length) return;
+  $("follow").hidden = $("track").hidden = false;
+  $("time").hidden = true;
+  const last = entries[0].order;
+  const summary = last
+    ? "ออเดอร์ล่าสุด #" + last.id + " · " + states[last.status] + " · ฿" + last.total
+    : "ออเดอร์ของฉัน";
+  const banner = summary + (entries[0].failed ? " · อัปเดตไม่ได้" : "") + "   ดูสถานะ →";
+  if ($("track").textContent !== banner) $("track").textContent = banner;
+  if ($("orders").hidden) return;
+  const entry = entries[selected], o = entry.order;
+  const select = $("orderList");
+  select.hidden = entries.length < 2;
+  const opts = entries.map((v,i) => '<option value="'+i+'">'+
+    (v.order ? "#"+esc(v.order.id)+" · "+states[v.order.status] : "ออเดอร์ก่อนหน้า")+'</option>').join("");
+  if (select.innerHTML !== opts) select.innerHTML = opts;
+  select.value = String(selected);
+  const busy = pendingChecks.has(entry.receipt);
+  $("refreshOrder").disabled = busy;
+  const stamp = entry.checked ? "ล่าสุด " + timeString(entry.checked) : "";
+  $("updated").textContent = !saved ? "เก็บข้อมูลไม่ได้ โปรดอย่าปิดหน้านี้" :
+    entry.failed ? "อัปเดตไม่ได้ โปรดลองอีกครั้ง " + stamp :
+    stamp + (o && o.status < 2 ? " · ทุก 10 วินาที" : "") || "กำลังโหลดสถานะ…";
+  if (!o) {
+    $("orderBody").textContent = entry.failed ? "ไม่พบสถานะ กรุณาสอบถามพนักงาน" : "กำลังตรวจสอบออเดอร์…";
+    $("bill").hidden = true;
+    return;
+  }
+  const cancelled = o.status === 3;
+  const steps = states.slice(0,3).map((label,i) =>
+    '<li class="'+(i <= o.status ? "reached" : "")+'" '+
+    (i===o.status?'aria-current="step"':'')+'><span>'+(i<o.status || o.status===2 ? "✓" : i+1)+'</span>'+label+'</li>').join("");
+  const content = '<div class="order-state'+(cancelled?' void':'')+'">'+
+    '<div class="ticket">โต๊ะ '+esc(o.seat)+'   /   ออเดอร์ #'+esc(o.id)+'</div>'+
+    '<h2>'+states[o.status]+'</h2><p>'+details[o.status]+'</p></div>'+
+    (cancelled?'':'<ol class="steps">'+steps+'</ol>');
+  if ($("orderBody").innerHTML !== content) $("orderBody").innerHTML = content;
+  $("bill").hidden = false;
+  $("bill").innerHTML = '<h3>รายการที่สั่ง</h3>'+
+    (entry.lines || []).map(l => '<div class="bill-row"><span>'+esc(l.name)+' × '+esc(l.qty)+'</span><strong>฿'+l.qty*l.price+'</strong></div>').join("")+
+    (entry.memo ? '<p class="memo">หมายเหตุ · '+esc(entry.memo)+'</p>' : "")+
+    '<div class="bill-row total"><strong>'+(cancelled?'ยอดที่ยกเลิก':'ยอดรวม')+'</strong><strong>฿'+esc(o.total)+'</strong></div>'+
+    (cancelled?'':'<span class="pay">ชำระที่ร้าน</span>');
+}
+
+async function refreshOrders(manual = false) {
+  if (!backend || document.hidden || !cart.orders.length) return;
+  const focus = $("orders").hidden ? 0 : selected;
+  const targets = manual ? [cart.orders[focus]] : cart.orders.filter(e => !e.order || e.order.status < 2 || e.failed);
+  await Promise.all(targets.map(async entry => {
+    const r = entry.receipt;
+    if (pendingChecks.has(r)) return;
+    pendingChecks.add(r);
+    if (manual) renderOrders();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 9000);
+    try {
+      const request = db.rpc("track_order", {r});
+      const o = await check(request.abortSignal(controller.signal));
+      if (!o || !states[o.status] || (entry.order && o.id !== entry.order.id)) throw Error();
+      entry.order = o;
+      entry.checked = Date.now();
+      entry.failed = false;
+    } catch {
+      entry.failed = true;
+    } finally {
+      clearTimeout(timeout);
+      pendingChecks.delete(r);
+      persistCart();
+      renderOrders();
+    }
+  }));
+}
+
 $("tabs").onclick = (e) => {
   if (e.target.tagName === "BUTTON") {
     category = e.target.textContent;
@@ -208,17 +351,20 @@ async function start() {
     $("seat").append(" ", retry);
   }
   draw();
-  if (seat) {
-    storeCart();
-    let poll = async () => {
-      if (cart.last && !document.hidden) {
-        try {
-          statusLine(await check(db.rpc("track_order", { r: cart.last })));
-        } catch {}
-      }
-    };
-    poll();
-    setInterval(poll, 12000);
-  }
+  if (seat) storeCart();
+  $("orderBrand").textContent = data.shop;
+  $("orderMore").hidden = !seat;
+}
+if (code) {
+  renderOrders();
+  if (onOrdersPage()) showOrders(false);
+  refreshOrders();
+  setInterval(() => refreshOrders(), 10000);
+  document.addEventListener("visibilitychange", () => refreshOrders());
+  window.addEventListener("online", () => refreshOrders());
+  window.addEventListener("popstate", () => {
+    if (onOrdersPage()) showOrders(false);
+    else showStore();
+  });
 }
 start();

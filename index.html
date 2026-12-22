@@ -7,12 +7,14 @@
     <title>MELLOW • Coffee & Kitchen</title>
     <link rel="stylesheet" href="assets/bootstrap.css" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="premium.css?v=2" />
+    <link rel="stylesheet" href="premium.css?v=4" />
   </head>
   <body class="guest">
+    <div id="storefront">
     <header>
       <a id="brand" href="#hero">MELLOW</a>
       <nav><a href="#menu">เมนู</a><a href="#shop">ข้อมูลร้าน</a></nav>
+      <button id="follow" hidden>ติดตามออเดอร์</button>
       <span id="time"></span
       ><button id="basket" hidden onclick="cartView()">ตะกร้า</button>
     </header>
@@ -26,7 +28,7 @@
     </section>
     <main id="menu">
       <div id="seat" role="status"></div>
-      <div id="track" aria-live="polite"></div>
+      <button id="track" hidden aria-live="polite"></button>
       <div class="bar">
         <div>
           <small>THE COLLECTION</small>
@@ -43,6 +45,26 @@
       <div id="cards"></div>
     </main>
     <footer id="shop"></footer>
+    </div>
+    <main id="orders" hidden aria-labelledby="orderTitle">
+      <div class="receipt-head">
+        <span id="orderBrand">MELLOW</span>
+        <button id="backMenu">← กลับไปดูเมนู</button>
+      </div>
+      <section class="receipt">
+        <div class="order-top">
+          <h1 id="orderTitle" tabindex="-1">ติดตามออเดอร์</h1>
+          <select id="orderList" aria-label="เลือกออเดอร์ของฉัน" hidden></select>
+        </div>
+        <div id="orderBody" aria-live="polite"></div>
+        <div class="sync">
+          <span id="updated" role="status"></span>
+          <button id="refreshOrder">อัปเดตตอนนี้</button>
+        </div>
+      </section>
+      <section id="bill" class="receipt"></section>
+      <button id="orderMore" class="active w-100">สั่งเพิ่ม</button>
+    </main>
     <dialog id="detail">
       <form method="dialog"><button aria-label="ปิด">×</button></form>
       <article id="info"></article>
@@ -50,6 +72,6 @@
     <script src="assets/supabase.js"></script>
     <script src="config.js"></script>
     <script src="data.js"></script>
-    <script src="guest.js?v=3"></script>
+    <script src="guest.js?v=4"></script>
   </body>
 </html>
